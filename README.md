@@ -50,7 +50,7 @@ question ─► BM25 + embeddings ─► RRF fusion ─► (re-rank) ─► top-
 | Web demo (English, Urdu, Roman Urdu; local or cloud model; Pakistani sample contracts and law pointers) | ✅ Working |
 | Evaluation scripts (retrieval, verifier, faithfulness, risk-coverage) and fast tests with CI | ✅ Ready |
 | Retrieval results on LegalBench-RAG (CUAD) | ✅ First run done (see Results) |
-| Re-ranker and larger-k retrieval experiments | ⏳ Next |
+| Re-ranker and larger-k retrieval experiments | ✅ Done: re-ranking nearly doubles top-4 hit rate |
 | Verifier fine-tuning on Kaggle (`notebooks/kaggle_gpu.ipynb`) | ⏳ Planned |
 | Hand-labelled audit set and headline numbers (verifier off vs on) | ⏳ Planned |
 
@@ -61,20 +61,23 @@ Results will be added to `reports/` as they are measured; no numbers are claimed
 **Retrieval** on LegalBench-RAG CUAD: 200 queries from the 92 held-out test contracts (seeded 80/20 split of
 462 contracts by whole contract). Retrieval is scoped to the gold contract. Brackets are 95% bootstrap intervals.
 
-| Method | Finds a gold clause in top 1 | Finds a gold clause in top 4 | Char recall@4 | Char precision@4 |
+| Method | Gold clause in top 1 | Gold clause in top 4 | Gold clause in top 8 | Char recall@4 |
 |---|---|---|---|---|
-| BM25 (keywords) | 5.8% [2.8, 9.0] | 27.0% [20.9, 32.6] | 23.4% | 2.7% |
-| Embeddings (`bge-small-en-v1.5`) | 4.9% [2.2, 7.7] | 28.5% [23.0, 34.2] | 23.4% | 3.6% |
-| **Hybrid (RRF)** | 4.2% [1.7, 7.0] | **29.6% [23.9, 35.1]** | **24.5%** | 3.4% |
+| BM25 (keywords) | 5.8% [2.8, 9.0] | 27.0% [20.9, 32.6] | – | 23.4% |
+| Embeddings (`bge-small-en-v1.5`) | 4.9% [2.2, 7.7] | 28.5% [23.0, 34.2] | – | 23.4% |
+| Hybrid (RRF) | 4.2% [1.7, 7.0] | 29.6% [23.9, 35.1] | 48.7% [42.4, 55.6] | 24.5% |
+| **Hybrid + re-ranker** (`bge-reranker-v2-m3`, top 20 re-scored) | **17.0% [12.4, 21.6]** | **51.5% [44.5, 57.3]** | **63.4% [57.0, 69.5]** | **46.5%** |
 
 What this shows:
-- **Hybrid search is slightly best at top 4**, but the intervals overlap, so the gain over BM25 alone is small.
-- **Retrieval is the bottleneck:** for about 70% of queries no gold clause is in the 4 passages given to the generator,
-  so the verifier's best possible outcome there is to refuse. This is why the system needs abstention.
-- **Precision is low by design:** passages are ~1200 characters while gold snippets are short, so most retrieved
-  characters are context. Recall is the number that matters for the generator.
+- **The re-ranker is the biggest single improvement:** top-4 hit rate rises from 29.6% to 51.5%, and top-1 from 4.2% to 17.0%.
+  The intervals do not overlap, so this is a clear gain, not noise.
+- **Keyword vs embedding vs hybrid barely differ** on their own (intervals overlap); how candidates are *ranked* matters more than how they are found.
+- **Retrieval is still the bottleneck:** even with re-ranking, about half the queries have no gold clause in the 4 passages
+  the generator sees. For those, the right behaviour is to refuse, which is what the verifier and abstention step are for.
+- **Passing 8 passages instead of 4** raises the hit rate to 63.4%, a trade-off against a longer prompt and slower generation.
+- Precision is low by design (~1200-char passages vs short gold snippets); recall is what matters for the generator.
 
-Next experiments: cross-encoder re-ranking, top-8 retrieval, smaller chunks.
+Next: use the re-ranker for the end-to-end runs (`--set rerank.enabled=true`), then train the verifier.
 
 ## How it works
 
