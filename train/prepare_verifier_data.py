@@ -108,7 +108,8 @@ def prepare_ragbench(cfg, domains):
                     stats["duplicate"] += 1
                     continue
                 seen.add(key)
-                if any(leak.leaks(d) for d in ex["documents"]):
+                # only CUAD documents can contain our test contracts; skip the slow check elsewhere
+                if domain == "cuad" and any(leak.leaks(d) for d in ex["documents"]):
                     stats[f"leak_test_contract_{name}"] += 1
                     continue
                 if name != "test" and any(_fingerprint(d) in test_fps for d in ex["documents"]):
