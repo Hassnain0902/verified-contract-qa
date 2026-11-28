@@ -1,0 +1,46 @@
+# Verified Contract QA - default settings.
+# Any value can be overridden from the command line:  --set rerank.enabled=false
+
+corpus:
+  root: data/legalbenchrag/corpus        # LegalBench-RAG corpus (CUAD contracts live in corpus/cuad/)
+  pattern: "cuad/*.txt"
+  sample_root: data/sample/corpus        # tiny made-up contract used when the real corpus is missing
+  sample_pattern: "sample/*.txt"
+
+benchmark_file: data/legalbenchrag/benchmarks/cuad.json
+splits_file: data/splits.json            # created by data/make_splits.py (80/20 by contract)
+cache_dir: data/cache
+
+chunking:
+  size_chars: 1200     # about 250-300 tokens, fits the 512-token verifier
+  overlap_chars: 200
+
+retrieval:
+  mode: hybrid         # bm25 | dense | hybrid
+  bm25_k: 30
+  dense_k: 30
+  rrf_k: 60
+  fused_k: 20          # candidates passed to the re-ranker
+  embed_model: BAAI/bge-small-en-v1.5
+
+rerank:
+  enabled: true        # set false on a slow CPU laptop
+  model: BAAI/bge-reranker-v2-m3   # ~2.3 GB; lighter option: BAAI/bge-reranker-base
+  top_n: 4             # passages given to the generator
+
+generator:
+  backend: ollama      # ollama (laptop) | hf (Kaggle GPU)
+  model: qwen2.5:3b    # HF backend example: Qwen/Qwen2.5-7B-Instruct
+  ollama_url: http://localhost:11434
+  num_ctx: 8192        # Ollama defaults to 2048 and silently truncates - keep this set
+  temperature: 0.0
+  max_new_tokens: 300
+
+verifier:
+  enabled: true
+  model: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli   # zero-shot start; replace with models/verifier-stage2 after training
+  threshold: 0.5       # sentence is "supported" if P(supported) >= threshold
+  max_length: 512
+
+pipeline:
+  regenerate: true     # one retry that removes / re-asks the flagged sentences

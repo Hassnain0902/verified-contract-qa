@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Data is downloaded by scripts, never committed (data/sample is ours and stays)
+data/legalbenchrag/
+data/ragtruth/
+data/prepared/
+data/cache/
+
+# Model weights / checkpoints
+models/
+*_ckpt/
+
+# Run logs can be large; commit the .md/.png summaries and the labeled audit CSV deliberately
+reports/runs/*.jsonl
