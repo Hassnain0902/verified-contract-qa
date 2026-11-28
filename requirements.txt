@@ -7,7 +7,7 @@ matplotlib>=3.8
 pytest>=8.0
 # Models (heavy) - install torch first if you want a specific CUDA/CPU build
 torch>=2.2
-transformers>=4.46
+transformers>=4.56
 sentence-transformers>=3.0
 accelerate>=0.30
 datasets>=2.20

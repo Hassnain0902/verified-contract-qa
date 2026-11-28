@@ -95,7 +95,7 @@ class HFGenerator:
 
         self.tok = AutoTokenizer.from_pretrained(model)
         self.model = AutoModelForCausalLM.from_pretrained(
-            model, torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,
+            model, dtype=torch.float16 if torch.cuda.is_available() else torch.float32,
             device_map="auto")
         self.temperature, self.max_new_tokens = temperature, max_new_tokens
 
@@ -103,7 +103,8 @@ class HFGenerator:
         import torch
 
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
-        ids = self.tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt").to(self.model.device)
+        enc = self.tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True)
+        ids = enc["input_ids"].to(self.model.device)
         kw = {"do_sample": False} if self.temperature <= 0 else {"do_sample": True, "temperature": self.temperature}
         with torch.no_grad():
             out = self.model.generate(ids, max_new_tokens=self.max_new_tokens,
