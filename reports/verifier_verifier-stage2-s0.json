@@ -1,0 +1,167 @@
+{
+ "model": "models/verifier-stage2-s0",
+ "results": [
+  {
+   "data": "ragbench_cuad_test",
+   "n": 1952,
+   "unsupported_rate": 0.04918032786885246,
+   "threshold": 0.5,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "ci95": {
+    "precision": [
+     0.0,
+     0.0
+    ],
+    "recall": [
+     0.0,
+     0.0
+    ],
+    "f1": [
+     0.0,
+     0.0
+    ]
+   },
+   "ece": 0.0,
+   "auroc_unsupported": 0.5167979974856322,
+   "sweep": [
+    {
+     "t": 0.1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.2,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.3,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.4,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.5,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.6,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.7,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.8,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.9,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    }
+   ]
+  },
+  {
+   "data": "ragtruth_qa_test",
+   "n": 3000,
+   "unsupported_rate": 0.066,
+   "threshold": 0.5,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "ci95": {
+    "precision": [
+     0.0,
+     0.0
+    ],
+    "recall": [
+     0.0,
+     0.0
+    ],
+    "f1": [
+     0.0,
+     0.0
+    ]
+   },
+   "ece": 0.0,
+   "auroc_unsupported": 0.5433889213332468,
+   "sweep": [
+    {
+     "t": 0.1,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.2,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.3,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.4,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.5,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.6,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.7,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.8,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    },
+    {
+     "t": 0.9,
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": 0.0
+    }
+   ]
+  }
+ ]
+}
