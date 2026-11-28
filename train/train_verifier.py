@@ -99,12 +99,23 @@ def main():
                 "recall_unsupported": m["recall"], "ece": ece(labels, p),
                 "auroc_unsupported": auroc(np.asarray(labels) == 0, 1 - p)}
 
-    targs = TrainingArguments(
+    # Build arguments that work on transformers 4.x and 5.x (some names changed or were removed).
+    import inspect
+    import math
+
+    n_gpu = max(1, torch.cuda.device_count())
+    total_steps = math.ceil(len(train_rows) / (args.bs * args.grad_accum * n_gpu)) * args.epochs
+    wanted = dict(
         output_dir=args.out + "_ckpt", per_device_train_batch_size=args.bs, per_device_eval_batch_size=args.bs * 2,
         gradient_accumulation_steps=args.grad_accum, learning_rate=args.lr, num_train_epochs=args.epochs,
-        warmup_ratio=0.1, weight_decay=0.01, eval_strategy="epoch", save_strategy="epoch",
-        load_best_model_at_end=True, metric_for_best_model="f1_unsupported", save_total_limit=1,
-        logging_steps=50, fp16=False, bf16=False, seed=args.seed, report_to="none")
+        warmup_steps=int(0.1 * total_steps), weight_decay=0.01, eval_strategy="epoch",
+        evaluation_strategy="epoch", save_strategy="epoch", load_best_model_at_end=True,
+        metric_for_best_model="f1_unsupported", save_total_limit=1, logging_steps=50,
+        fp16=False, bf16=False, seed=args.seed, report_to="none")
+    accepted = set(inspect.signature(TrainingArguments.__init__).parameters)
+    if "eval_strategy" in accepted:
+        wanted.pop("evaluation_strategy")
+    targs = TrainingArguments(**{k: v for k, v in wanted.items() if k in accepted})
     trainer = WeightedTrainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=dev_ds,
                               data_collator=DataCollatorWithPadding(tok), compute_metrics=compute_metrics)
     trainer.train()
