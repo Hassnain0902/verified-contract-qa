@@ -13,12 +13,19 @@ def load_dotenv(path=None):
 
     p = Path(path) if path else ROOT / ".env"
     if not p.exists():
+        p = ROOT / ".env.txt"          # Notepad often adds .txt
+    if not p.exists():
         return
-    for line in p.read_text(encoding="utf-8").splitlines():
+    raw = p.read_bytes()
+    # Notepad may save UTF-8 with a BOM or UTF-16; handle both.
+    text = raw.decode("utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else raw.decode("utf-8-sig", errors="ignore")
+    for line in text.splitlines():
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)
-            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+            k, v = k.strip().lstrip("\ufeff"), v.strip().strip('"').strip("'")
+            if v:
+                os.environ.setdefault(k, v)
 
 
 def load_config(path=None, overrides=()):

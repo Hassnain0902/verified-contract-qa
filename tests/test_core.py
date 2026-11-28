@@ -171,3 +171,16 @@ def test_urdu_helpers():
 def test_timings_recorded():
     r = make_pipe(FakeGen(GOOD)).answer(DOC, Q)
     assert {"retrieve", "generate", "verify"} <= set(r["timings"])
+
+
+def test_dotenv_handles_notepad_encodings(tmp_path, monkeypatch):
+    from vcqa.config import load_dotenv
+
+    for i, (enc, bom) in enumerate([("utf-8", b"\xef\xbb\xbf"), ("utf-16", b"")]):
+        key = f"VCQA_TEST_KEY_{i}"
+        monkeypatch.delenv(key, raising=False)
+        f = tmp_path / f"env{i}"
+        f.write_bytes(bom + f'{key}="gsk_abc"\n'.encode(enc))
+        load_dotenv(f)
+        import os
+        assert os.environ[key] == "gsk_abc"
