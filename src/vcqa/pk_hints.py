@@ -43,7 +43,7 @@ RULES = [
          "Check how the arbitrator is appointed, the seat, and how the award is enforced through the court."),
     Rule("jurisdiction", r"\bjurisdiction\b|courts? (at|of) \w+", "Choice of court", "Code of Civil Procedure, 1908",
          "Parties can choose between courts that already have jurisdiction, but generally cannot give jurisdiction to a court that has none."),
-    Rule("employment", r"\b(employee|employment|probation|salary|misconduct)\b", "Employment law",
+    Rule("employment", r"\b(probation|salary|misconduct|employment contract|terms of employment|gratuity)\b", "Employment law",
          "Standing Orders laws (1968 Ordinance and provincial successors), EOBI Act 1976, provincial social security laws",
          "For covered workers, statutory rules on notice, termination, gratuity and benefits may override the contract."),
     Rule("withholding", r"withholding tax|deduct\w* (at source|tax)|income tax ordinance|\brent\b|\bfees?\b",

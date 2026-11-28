@@ -39,27 +39,32 @@ EXAMPLES = {
 }
 
 CSS = """
-.vc-card {border:1px solid #d0d7de; border-radius:10px; padding:14px 16px; margin:6px 0; background:#fff; color:#1f2328}
+/* Cards follow Gradio's light/dark theme; coloured chips always use dark text. */
+.vc-card {border:1px solid var(--border-color-primary); border-radius:10px; padding:14px 16px; margin:6px 0;
+          background:var(--block-background-fill); color:var(--body-text-color)}
+.vc-card b, .vc-card div, .vc-card summary {color:var(--body-text-color)}
 .vc-badge {display:inline-block; font-weight:600; font-size:.85em; padding:3px 10px; border-radius:99px; margin-bottom:8px}
-.vc-badge.ok {background:#dafbe1; color:#116329} .vc-badge.no {background:#ffebe9; color:#a40e26}
-.vc-badge.na {background:#eaeef2; color:#424a53}
+.vc-badge.ok {background:#dafbe1; color:#116329 !important} .vc-badge.no {background:#ffebe9; color:#a40e26 !important}
+.vc-badge.na {background:#eaeef2; color:#424a53 !important}
 .vc-ans span.s {padding:2px 4px; border-radius:4px; line-height:2}
-.vc-ans span.ok {background:#dafbe1; color:#0b3d17}
-.vc-ans span.bad {background:#ffebe9; color:#5c0b0b; text-decoration:underline wavy #cf222e}
-.vc-ans span.na {background:#eaeef2; color:#1f2328}
-.vc-cite {font-size:.75em; font-weight:700; color:#0969da; margin:0 3px}
+.vc-ans span.ok {background:#dafbe1; color:#0b3d17 !important}
+.vc-ans span.bad {background:#ffebe9; color:#5c0b0b !important; text-decoration:underline wavy #cf222e}
+.vc-ans span.na {background:#eaeef2; color:#1f2328 !important}
+.vc-cite {font-size:.75em; font-weight:700; color:#4493f8 !important; margin:0 3px}
 .vc-urdu {direction:rtl; text-align:right; font-size:1.15em; line-height:2.1; margin-bottom:8px}
-.vc-en-small {color:#57606a; font-size:.85em}
-.vc-time {color:#57606a; font-size:.8em; margin-top:8px}
-.vc-ev {border-left:3px solid #d4a72c; background:#fff8c5; color:#1f2328; padding:8px 10px; margin:6px 0;
-        border-radius:4px; font-size:.88em; white-space:pre-wrap}
-.vc-pk {border-left:3px solid #1a7f37; background:#f0fff4; color:#1f2328; padding:8px 10px; margin:6px 0;
-        border-radius:4px; font-size:.88em}
-.vc-note {color:#57606a; font-size:.78em}
+.vc-en-small, .vc-note, .vc-time {color:var(--body-text-color-subdued) !important; font-size:.82em}
+.vc-time {margin-top:8px}
+.vc-ev, .vc-ev * {color:#1f2328 !important}
+.vc-ev {border-left:3px solid #d4a72c; background:#fff8c5; padding:8px 10px; margin:6px 0; border-radius:4px;
+        font-size:.88em; white-space:pre-wrap}
+.vc-pk, .vc-pk * {color:#1f2328 !important}
+.vc-pk {border-left:3px solid #1a7f37; background:#f0fff4; padding:8px 10px; margin:6px 0; border-radius:4px; font-size:.9em}
+.vc-pk .vc-note {color:#57606a !important}
+.vc-doc, .vc-doc * {color:#1f2328 !important}
 .vc-doc {max-height:72vh; overflow:auto; white-space:pre-wrap; font-family:Georgia,serif; font-size:14px;
-         padding:14px; border:1px solid #d0d7de; border-radius:10px; background:#fff; color:#1f2328}
-mark.cited {background:#fff8c5; color:#111; padding:1px 0}
-mark.quote {background:#ffd33d; color:#111; padding:1px 0; font-weight:600}
+         padding:14px; border:1px solid var(--border-color-primary); border-radius:10px; background:#fff}
+mark.cited {background:#fff8c5; color:#111 !important; padding:1px 0}
+mark.quote {background:#ffd33d; color:#111 !important; padding:1px 0; font-weight:600}
 """
 SCROLL_JS = ("() => {const e = document.getElementById('vc-first');"
              " if (e) e.scrollIntoView({behavior: 'smooth', block: 'center'});}")
@@ -119,7 +124,7 @@ def render_answer(r, pk_on):
             for h in find_hints(ptext.get(c, "")):
                 if h["rid"] not in seen:
                     seen.add(h["rid"])
-                    items.append(f"<div class='vc-pk'>🇵🇰 <b>{h['topic']}</b> — {html.escape(h['law'])}<br>"
+                    items.append(f"<div class='vc-pk'>⚖️ <b>{h['topic']}</b> — {html.escape(h['law'])}<br>"
                                  f"{html.escape(h['check'])}</div>")
         if items:
             pk = f"<details><summary><b>Pakistani law pointers</b> ({len(items)})</summary>" \
@@ -164,7 +169,7 @@ def render_scan(doc_id, text):
     hints = scan_contract(text)
     if not hints:
         return "<div class='vc-card'>No Pakistani-law topics matched in this contract.</div>"
-    items = "".join(f"<div class='vc-pk'>🇵🇰 <b>{h['topic']}</b> — {html.escape(h['law'])}<br>{html.escape(h['check'])}"
+    items = "".join(f"<div class='vc-pk'>⚖️ <b>{h['topic']}</b> — {html.escape(h['law'])}<br>{html.escape(h['check'])}"
                     f"<div class='vc-note' style='margin-top:4px'>Found near: “{html.escape(h['snippet'])}”</div></div>"
                     for h in hints)
     return (f"<div class='vc-card'><b>{len(hints)} topic(s) to check in {html.escape(doc_id)}</b>"
@@ -219,7 +224,8 @@ def main():
         except Exception as e:  # noqa: BLE001 - show any failure in the UI
             msg = str(e)
             if "11434" in msg or "Connection" in type(e).__name__:
-                msg = "Can't reach Ollama. Open Ollama from the Start menu (or run `ollama serve`) and try again."
+                msg = ("Can't reach Ollama (the local model). Either open Ollama from the Start menu, or switch "
+                       "Settings → Answer model to Cloud (Groq, fast).")
             return error_card(msg), gr.update(), None
         return render_answer(r, pk_on), render_contract(pipe.store.get(doc_id), r), r
 
@@ -235,7 +241,10 @@ def main():
     new_gradio = int(gr.__version__.split(".")[0]) >= 6      # Gradio 6 takes css/theme in launch()
     theme = gr.themes.Soft(primary_hue="emerald", neutral_hue="slate")
     style = {"css": CSS, "theme": theme}
-    default_model = CLOUD if cfg["generator"]["backend"] == "cloud" else LOCAL
+    import os
+    has_key = bool(os.environ.get(cfg["cloud"]["api_key_env"]))          # .env was loaded by load_config
+    default_model = CLOUD if cfg["generator"]["backend"] == "cloud" or has_key else LOCAL
+    print(f"Answer model: {default_model}" + ("" if has_key else "  (add GROQ_API_KEY to .env for fast cloud mode)"))
 
     with gr.Blocks(title="Verified Contract QA", **({} if new_gradio else style)) as demo:
         gr.Markdown(
@@ -270,7 +279,7 @@ def main():
                 with gr.Tabs():
                     with gr.Tab("📜 Contract"):
                         contract = gr.HTML(render_contract(pipe.store.get(docs[0])) if docs else "")
-                    with gr.Tab("🇵🇰 Pakistan law check"):
+                    with gr.Tab("⚖️ Pakistan law check"):
                         gr.Markdown("Scan the whole contract for clauses that touch Pakistani laws worth checking.")
                         scan_btn = gr.Button("Scan this contract")
                         scan_out = gr.HTML()
