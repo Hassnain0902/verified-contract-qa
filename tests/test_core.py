@@ -184,3 +184,14 @@ def test_dotenv_handles_notepad_encodings(tmp_path, monkeypatch):
         load_dotenv(f)
         import os
         assert os.environ[key] == "gsk_abc"
+
+
+def test_cloud_model_fallback(monkeypatch):
+    from vcqa.generate import CloudGenerator
+
+    monkeypatch.setenv("VCQA_FAKE_KEY", "x")
+    monkeypatch.setattr(CloudGenerator, "available_models",
+                        lambda self: ["whisper-large-v3", "meta-llama/llama-guard-4-12b", "openai/gpt-oss-20b",
+                                      "openai/gpt-oss-120b"])
+    g = CloudGenerator("https://example.invalid/v1", "llama-3.3-70b-versatile", "VCQA_FAKE_KEY")
+    assert g.model == "openai/gpt-oss-120b"

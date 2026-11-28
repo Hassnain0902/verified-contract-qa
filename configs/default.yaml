@@ -39,7 +39,7 @@ generator:
 
 cloud:                 # optional fast generator; free key at console.groq.com, put GROQ_API_KEY=... in a .env file
   base_url: https://api.groq.com/openai/v1
-  model: llama-3.3-70b-versatile   # check console.groq.com/docs/models if this name changes
+  model: llama-3.3-70b-versatile   # if Groq no longer offers it, the app picks the best available model
   api_key_env: GROQ_API_KEY
 
 verifier:

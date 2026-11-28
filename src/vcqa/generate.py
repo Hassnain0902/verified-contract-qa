@@ -88,26 +88,65 @@ class OllamaGenerator:
 
 
 class CloudGenerator:
-    """Any OpenAI-compatible chat API (default: Groq's free tier). Key comes from an env var / .env file."""
+    """Any OpenAI-compatible chat API (default: Groq's free tier). Key comes from an env var / .env file.
+
+    Hosted model lists change often, so if the configured model isn't offered any more we ask the
+    API which models exist and pick the best available one (see PREFERRED)."""
+
+    PREFERRED = ["llama-3.3-70b", "gpt-oss-120b", "llama-4-maverick", "llama-4-scout", "qwen3", "kimi-k2",
+                 "gpt-oss-20b", "llama-3.1-8b"]
+    NOT_CHAT = ("whisper", "tts", "guard", "embed", "playai", "orpheus", "compound", "safeguard")
 
     def __init__(self, base_url, model, api_key_env="GROQ_API_KEY", temperature=0.0, max_new_tokens=200, timeout=60):
         self.key = os.environ.get(api_key_env)
         if not self.key:
             raise RuntimeError(f"No API key: put {api_key_env}=your_key in a .env file in the project folder "
                                "(free key at https://console.groq.com/keys), then restart the app.")
-        self.url, self.model, self.timeout = base_url.rstrip("/") + "/chat/completions", model, timeout
+        self.base = base_url.rstrip("/")
+        self.url, self.timeout = self.base + "/chat/completions", timeout
         self.temperature, self.max_new_tokens = temperature, max_new_tokens
+        self.model = self.pick_model(model)
+        print(f"Cloud model: {self.model}")
+
+    def available_models(self):
+        import requests
+
+        r = requests.get(self.base + "/models", headers={"Authorization": f"Bearer {self.key}"}, timeout=self.timeout)
+        if r.status_code >= 400:
+            raise RuntimeError(f"Cloud API error {r.status_code}: {r.text[:300]}")
+        return [m["id"] for m in r.json().get("data", []) if m.get("active", True)]
+
+    def pick_model(self, wanted):
+        try:
+            ids = self.available_models()
+        except Exception:  # noqa: BLE001 - if listing fails, just try the configured name
+            return wanted
+        if wanted in ids:
+            return wanted
+        chat = [i for i in ids if not any(w in i.lower() for w in self.NOT_CHAT)]
+        for pref in self.PREFERRED:
+            for i in chat:
+                if pref in i.lower():
+                    return i
+        if chat:
+            return chat[0]
+        raise RuntimeError(f"No chat model available from {self.base}. Models listed: {ids[:20]}")
 
     def __call__(self, system, prompt):
         import requests
 
-        r = requests.post(self.url, timeout=self.timeout, headers={"Authorization": f"Bearer {self.key}"}, json={
-            "model": self.model, "temperature": self.temperature, "max_tokens": self.max_new_tokens,
-            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
-        })
+        body = {"model": self.model, "temperature": self.temperature,
+                # cloud tokens are cheap; reasoning models also spend tokens thinking before answering
+                "max_tokens": max(self.max_new_tokens, 1024),
+                "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}]}
+        if "gpt-oss" in self.model:
+            body["reasoning_effort"] = "low"
+        r = requests.post(self.url, timeout=self.timeout, headers={"Authorization": f"Bearer {self.key}"}, json=body)
         if r.status_code >= 400:
-            raise RuntimeError(f"Cloud API error {r.status_code}: {r.text[:300]}")
-        return r.json()["choices"][0]["message"]["content"].strip()
+            raise RuntimeError(f"Cloud API error {r.status_code} (model {self.model}): {r.text[:300]}")
+        msg = r.json()["choices"][0]["message"]
+        text = msg.get("content") or ""
+        return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()   # drop reasoning blocks if any
 
 
 class HFGenerator:
