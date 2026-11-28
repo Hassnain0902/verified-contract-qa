@@ -86,7 +86,10 @@ def main():
         r2 = redecide(r, threshold)
         return render_answer(r2), render_contract(pipe.store.get(doc_id), r2)
 
-    with gr.Blocks(css=CSS, title="Verified Contract QA") as demo:
+    # Gradio 6 takes css in launch(); older versions take it in Blocks().
+    new_gradio = int(gr.__version__.split(".")[0]) >= 6
+    blocks_kw = {} if new_gradio else {"css": CSS}
+    with gr.Blocks(title="Verified Contract QA", **blocks_kw) as demo:
         gr.Markdown("# Verified Contract QA\nAnswers are quoted from the contract, checked sentence by sentence, "
                     "and withheld when the check fails. **Research prototype - not legal advice.**")
         state = gr.State(None)
@@ -108,7 +111,7 @@ def main():
         btn.click(ask, [doc, q, use_v, th], [ans, contract, state])
         q.submit(ask, [doc, q, use_v, th], [ans, contract, state])
         th.release(rethreshold, [th, state, doc], [ans, contract])
-    demo.launch(share=args.share)
+    demo.launch(share=args.share, **({"css": CSS} if new_gradio else {}))
 
 
 if __name__ == "__main__":
