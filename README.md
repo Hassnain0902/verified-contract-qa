@@ -32,7 +32,7 @@ would add nothing). Embeddings are cached in `data/cache/`.
 
 **Windows (PowerShell), Python 3.11:**
 ```powershell
-git clone https://github.com/<you>/verified-contract-qa.git
+git clone https://github.com/Hassnain0902/verified-contract-qa.git
 cd verified-contract-qa
 Set-ExecutionPolicy -Scope Process Bypass
 .\setup.ps1
