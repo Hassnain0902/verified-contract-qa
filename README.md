@@ -42,6 +42,19 @@ question ─► BM25 + embeddings ─► RRF fusion ─► (re-rank) ─► top-
         answer / rewrite once / refuse ◄── DeBERTa verifier ◄── LLM answers citing [P#]
 ```
 
+## Project status
+
+| Part | Status |
+|---|---|
+| Hybrid retrieval, cited answers, sentence verifier, rewrite-or-refuse logic | ✅ Working |
+| Web demo (English, Urdu, Roman Urdu; local or cloud model; Pakistani sample contracts and law pointers) | ✅ Working |
+| Evaluation scripts (retrieval, verifier, faithfulness, risk-coverage) and fast tests with CI | ✅ Ready |
+| Retrieval results on LegalBench-RAG (CUAD) | ⏳ Next: `data/download_legalbenchrag.py` → `eval/eval_retrieval.py` |
+| Verifier fine-tuning on Kaggle (`notebooks/kaggle_gpu.ipynb`) | ⏳ Planned |
+| Hand-labelled audit set and headline numbers (verifier off vs on) | ⏳ Planned |
+
+Results will be added to `reports/` as they are measured; no numbers are claimed before then.
+
 ## How it works
 
 | Stage | File | What it does |
