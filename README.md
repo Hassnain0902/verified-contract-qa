@@ -49,11 +49,32 @@ question ─► BM25 + embeddings ─► RRF fusion ─► (re-rank) ─► top-
 | Hybrid retrieval, cited answers, sentence verifier, rewrite-or-refuse logic | ✅ Working |
 | Web demo (English, Urdu, Roman Urdu; local or cloud model; Pakistani sample contracts and law pointers) | ✅ Working |
 | Evaluation scripts (retrieval, verifier, faithfulness, risk-coverage) and fast tests with CI | ✅ Ready |
-| Retrieval results on LegalBench-RAG (CUAD) | ⏳ Next: `data/download_legalbenchrag.py` → `eval/eval_retrieval.py` |
+| Retrieval results on LegalBench-RAG (CUAD) | ✅ First run done (see Results) |
+| Re-ranker and larger-k retrieval experiments | ⏳ Next |
 | Verifier fine-tuning on Kaggle (`notebooks/kaggle_gpu.ipynb`) | ⏳ Planned |
 | Hand-labelled audit set and headline numbers (verifier off vs on) | ⏳ Planned |
 
 Results will be added to `reports/` as they are measured; no numbers are claimed before then.
+
+## Results so far
+
+**Retrieval** on LegalBench-RAG CUAD: 200 queries from the 92 held-out test contracts (seeded 80/20 split of
+462 contracts by whole contract). Retrieval is scoped to the gold contract. Brackets are 95% bootstrap intervals.
+
+| Method | Finds a gold clause in top 1 | Finds a gold clause in top 4 | Char recall@4 | Char precision@4 |
+|---|---|---|---|---|
+| BM25 (keywords) | 5.8% [2.8, 9.0] | 27.0% [20.9, 32.6] | 23.4% | 2.7% |
+| Embeddings (`bge-small-en-v1.5`) | 4.9% [2.2, 7.7] | 28.5% [23.0, 34.2] | 23.4% | 3.6% |
+| **Hybrid (RRF)** | 4.2% [1.7, 7.0] | **29.6% [23.9, 35.1]** | **24.5%** | 3.4% |
+
+What this shows:
+- **Hybrid search is slightly best at top 4**, but the intervals overlap, so the gain over BM25 alone is small.
+- **Retrieval is the bottleneck:** for about 70% of queries no gold clause is in the 4 passages given to the generator,
+  so the verifier's best possible outcome there is to refuse. This is why the system needs abstention.
+- **Precision is low by design:** passages are ~1200 characters while gold snippets are short, so most retrieved
+  characters are context. Recall is the number that matters for the generator.
+
+Next experiments: cross-encoder re-ranking, top-8 retrieval, smaller chunks.
 
 ## How it works
 
