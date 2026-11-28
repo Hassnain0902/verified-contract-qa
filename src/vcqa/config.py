@@ -7,7 +7,22 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = ROOT / "configs" / "default.yaml"
 
 
+def load_dotenv(path=None):
+    """Read KEY=value lines from .env (git-ignored) into os.environ, without overriding real env vars."""
+    import os
+
+    p = Path(path) if path else ROOT / ".env"
+    if not p.exists():
+        return
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            k, v = line.split("=", 1)
+            os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+
+
 def load_config(path=None, overrides=()):
+    load_dotenv()
     with open(path or DEFAULT_CONFIG, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     for item in overrides or ():

@@ -4,8 +4,8 @@
 corpus:
   root: data/legalbenchrag/corpus        # LegalBench-RAG corpus (CUAD contracts live in corpus/cuad/)
   pattern: "cuad/*.txt"
-  sample_root: data/sample/corpus        # tiny made-up contract used when the real corpus is missing
-  sample_pattern: "sample/*.txt"
+  sample_root: data/sample/corpus        # made-up demo contracts (sample/ and pakistan/), always shown in the app
+  sample_pattern: "*/*.txt"
 
 benchmark_file: data/legalbenchrag/benchmarks/cuad.json
 splits_file: data/splits.json            # created by data/make_splits.py (80/20 by contract)
@@ -24,17 +24,23 @@ retrieval:
   embed_model: BAAI/bge-small-en-v1.5
 
 rerank:
-  enabled: true        # set false on a slow CPU laptop
+  enabled: false       # true on a GPU / for the full pipeline (eval/run_batch.py --set rerank.enabled=true)
   model: BAAI/bge-reranker-v2-m3   # ~2.3 GB; lighter option: BAAI/bge-reranker-base
   top_n: 4             # passages given to the generator
 
 generator:
-  backend: ollama      # ollama (laptop) | hf (Kaggle GPU)
-  model: qwen2.5:3b    # HF backend example: Qwen/Qwen2.5-7B-Instruct
+  backend: ollama      # ollama (laptop) | cloud (Groq/OpenAI-compatible API) | hf (Kaggle GPU)
+  model: qwen2.5:1.5b  # fastest on CPU (Apache-2.0). Better but ~2x slower: qwen2.5:3b. HF example: Qwen/Qwen2.5-7B-Instruct
   ollama_url: http://localhost:11434
-  num_ctx: 8192        # Ollama defaults to 2048 and silently truncates - keep this set
+  num_ctx: 4096        # Ollama defaults to 2048 and silently truncates; 4096 fits 4 passages + answer
+  keep_alive: 30m      # keep the model loaded between questions (no reload delay)
   temperature: 0.0
-  max_new_tokens: 300
+  max_new_tokens: 200
+
+cloud:                 # optional fast generator; free key at console.groq.com, put GROQ_API_KEY=... in a .env file
+  base_url: https://api.groq.com/openai/v1
+  model: llama-3.3-70b-versatile   # check console.groq.com/docs/models if this name changes
+  api_key_env: GROQ_API_KEY
 
 verifier:
   enabled: true

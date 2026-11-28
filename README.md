@@ -1,17 +1,45 @@
-# Verified Contract QA
+# 📄 Verified Contract QA
 
-A RAG system that answers questions about a contract, **cites the clause it relied on, checks every
-sentence of its own answer against that clause, and refuses to answer when the check fails.**
+**Ask a question about a contract and get an answer you can check, or an honest "I can't find that".**
 
-> Research prototype. **Not legal advice.** Covers US commercial contracts (CUAD) and its 41 clause types only.
+Contracts are long, and AI chatbots often make up clauses that aren't there. This project is an AI
+assistant for contracts that is built to **not** do that:
 
-Central claim to test: *retrieval and citation alone aren't enough* - measure the unsupported-sentence
-rate before and after adding a trained verifier, and quantify the answer-coverage trade-off.
+1. **It only reads the contract.** It finds the 4 most relevant clauses and answers from those alone.
+2. **It shows its source.** Every sentence cites the clause it came from, and the exact quoted words are highlighted in the contract.
+3. **It checks itself.** A second model (a verifier) reads each sentence next to the cited clause and marks it 🟩 supported or 🟥 not supported.
+4. **It refuses when unsure.** If a sentence fails the check, the answer is rewritten once. If it still fails, the app says *"I can't find support for this in the contract"* instead of guessing.
+
+**🇵🇰 Pakistan add-ons:** made-up Pakistani contracts (Karachi tenancy, Lahore employment, Islamabad software services) to try it on;
+questions in **Urdu or Roman Urdu** with answers in Urdu; and a **Pakistan law check** that flags clauses touching laws
+such as the Contract Act 1872, Stamp Act 1899 or the provincial rent laws, as pointers to discuss with a lawyer.
+
+> ⚠️ Research / student project. **Not legal advice.** The Pakistan law pointers are keyword-based and unverified.
+
+### Example (illustrative)
+> **Q:** Can the tenant sublet the flat? *(Karachi tenancy agreement)*
+> **A:** 🟩 No. The tenant "shall not sublet, assign or part with possession of the whole or any part of the Premises without the prior written consent of the Landlord" **[P2]**
+>
+> **Q:** Is there a most-favored-nation clause?
+> **A:** ⛔ I can't find support for this in the contract.
+
+<!-- Add a screenshot of the app as assets/demo.png and uncomment:
+![Demo](assets/demo.png) -->
+
+### What makes it a research project (not just a chatbot)
+The question it answers: *are retrieval and citations enough to stop hallucination?* It measures the
+share of unsupported sentences **with the verifier off vs on**, on 500+ real US contracts (CUAD / LegalBench-RAG)
+plus a hand-labelled audit set, and plots the **risk-coverage trade-off**: how much error drops when the system
+answers fewer questions. The verifier is a DeBERTa-v3 model fine-tuned on RAGBench and tested on RAGTruth.
+
+### Tech stack
+Python · BM25 + `bge-small` embeddings (hybrid search, reciprocal rank fusion) · optional `bge-reranker-v2-m3` ·
+Qwen2.5 via Ollama (local) or Llama 3.3 70B via Groq (cloud) · DeBERTa-v3 verifier · Gradio UI.
 
 ```
-question ─► BM25 + embeddings ─► RRF fusion ─► cross-encoder re-rank ─► top-4 passages [P1..P4]
-                                                                              │
-             answer / regenerate once / abstain ◄── DeBERTa verifier ◄── small LLM answers with [P#] citations
+question ─► BM25 + embeddings ─► RRF fusion ─► (re-rank) ─► top-4 clauses [P1..P4]
+                                                                   │
+        answer / rewrite once / refuse ◄── DeBERTa verifier ◄── LLM answers citing [P#]
 ```
 
 ## How it works
@@ -20,8 +48,10 @@ question ─► BM25 + embeddings ─► RRF fusion ─► cross-encoder re-rank
 |---|---|---|
 | Ingest | `src/vcqa/ingest.py` | ~1200-char chunks with 200-char overlap, cut at paragraph/sentence boundaries, **exact char offsets kept** |
 | Retrieve | `src/vcqa/retrieval.py` | BM25 + `bge-small-en-v1.5` embeddings, scoped to the chosen contract, merged with reciprocal rank fusion |
-| Re-rank | `src/vcqa/rerank.py` | `bge-reranker-v2-m3` scores the top 20, keeps 4 |
-| Generate | `src/vcqa/generate.py` | Qwen2.5 via Ollama (laptop) or HF (Kaggle); must cite `[P#]` per sentence or say `NOT_FOUND` |
+| Re-rank | `src/vcqa/rerank.py` | `bge-reranker-v2-m3` scores the top 20, keeps 4 (off by default in the app; on for evaluation) |
+| Generate | `src/vcqa/generate.py` | Qwen2.5 via Ollama (laptop), Groq cloud API, or HF (Kaggle); must cite `[P#]` per sentence or say `NOT_FOUND` |
+| Urdu | `src/vcqa/lang.py` | Urdu/Roman Urdu question → English; verified English answer → Urdu (the translation itself is not verified, so English is always shown) |
+| Pakistan law | `src/vcqa/pk_hints.py` | Keyword rules → law pointers with a "check with a lawyer" note |
 | Verify | `src/vcqa/verify.py` | Each sentence vs. its cited passage(s) → P(supported) |
 | Decide | `src/vcqa/pipeline.py` | All ≥ threshold → answer. Otherwise regenerate once with the flagged sentences. Still failing → abstain and show the closest passage |
 
@@ -45,18 +75,25 @@ pip install -r requirements.txt && pip install -e .
 python -m pytest -q
 ```
 
-**Generator:** install [Ollama](https://ollama.com), then `ollama pull qwen2.5:3b`. The config sets
-`num_ctx: 8192` - Ollama's default (2048) silently cuts off passages.
+**Answer model, pick one (or both, and switch in the app's Settings):**
+- **Local (private, slower):** install [Ollama](https://ollama.com), then `ollama pull qwen2.5:1.5b`
+  (fastest on CPU; `qwen2.5:3b` gives better answers at about half the speed: `--set generator.model=qwen2.5:3b`).
+- **Cloud (fast, ~1-2 s per answer):** get a free key at [console.groq.com/keys](https://console.groq.com/keys),
+  copy `.env.example` to `.env`, and paste it after `GROQ_API_KEY=`. `.env` is git-ignored; never commit your key.
+  Cloud mode sends the question and the 4 retrieved clauses to Groq.
 
-## Quick demo (no downloads besides the models)
+## Run the demo
 
 ```bash
-python app/app.py --set rerank.enabled=false
+python app/app.py
 ```
-Uses `data/sample/` (a short made-up agreement) until the real corpus is downloaded. Try
-*"Can this agreement be assigned without consent?"* or *"How much notice is needed to terminate?"*.
-Sentences are green (verified) or red (unsupported), cited passages are highlighted in the contract, and
-the threshold slider in Settings shows the accuracy/coverage trade-off live.
+Pick a contract, click an example question, or type your own in English, اردو or Roman Urdu. Each answer shows
+how long each step took. The **Pakistan law check** tab scans the whole contract. In Settings, the
+strictness slider shows the accuracy/coverage trade-off live. After `data/download_legalbenchrag.py`,
+the 500+ CUAD contracts appear in the same list.
+
+**Speed tips:** use Cloud mode; or keep Local with `qwen2.5:1.5b`. The re-ranker is off by default for
+the app (turn on with `--set rerank.enabled=true` on a GPU). The first question is slower while models load.
 
 ## Full reproduction
 
@@ -86,7 +123,7 @@ python eval/eval_verifier.py --model models/verifier-stage2 \
     --data data/prepared/ragbench_cuad_test.jsonl data/prepared/ragtruth_qa_test.jsonl
 
 # 5. End-to-end on test contracts, then hand-label
-python eval/run_batch.py --n 200 --tag qwen3b --set verifier.model=models/verifier-stage2
+python eval/run_batch.py --n 200 --tag qwen3b --set generator.model=qwen2.5:3b --set rerank.enabled=true --set verifier.model=models/verifier-stage2
 python eval/make_audit_set.py reports/runs/qwen3b.jsonl --max-queries 60
 #    -> fill the human_supported column (1/0) in reports/runs/qwen3b.audit.csv
 python eval/analyze_run.py reports/runs/qwen3b.jsonl --labels reports/runs/qwen3b.audit.csv
@@ -142,13 +179,14 @@ All tables use 95% bootstrap intervals. No result numbers are claimed here until
 | RAGBench | CC BY 4.0 | per dataset card |
 | RAGTruth | MIT | LICENSE file in repo |
 | `bge-small-en-v1.5` (MIT), `bge-reranker-v2-m3` (Apache-2.0), `DeBERTa-v3-base-mnli-fever-anli` (MIT) | as listed | check model cards |
-| Qwen2.5-3B | Qwen Research License (non-commercial); 1.5B and 7B are Apache-2.0 | **verify on the model card** |
+| Qwen2.5-3B | Qwen Research License (non-commercial); 1.5B (app default) and 7B are Apache-2.0 | **verify on the model card** |
+| Llama 3.3 70B via Groq (cloud mode) | Llama 3.3 Community License; Groq's terms apply to the API | check before publishing |
 
 ## Repository layout
 
 ```
 configs/default.yaml     all settings
-data/                    download + split scripts only (data itself is git-ignored); data/sample/ is a toy contract
+data/                    download + split scripts only (data itself is git-ignored); data/sample/ holds the made-up demo contracts
 src/vcqa/                ingest, retrieval, rerank, generate, verify, pipeline, metrics, benchmark
 train/                   verifier data prep + training
 eval/                    retrieval, verifier, end-to-end, audit set, analysis

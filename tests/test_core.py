@@ -12,7 +12,7 @@ from vcqa.retrieval import HybridRetriever, rrf
 
 CFG = load_config(overrides=["rerank.enabled=false", "retrieval.mode=bm25"])
 STORE = ContractStore(resolve(CFG["corpus"]["sample_root"]), CFG["corpus"]["sample_pattern"])
-DOC = STORE.list()[0]
+DOC = "sample/sample_services_agreement.txt"
 TEXT = STORE.get(DOC)
 
 
@@ -145,3 +145,29 @@ def test_dense_modes_without_embedder(mode):
             r.search(DOC, TEXT, Q, mode=mode)
     else:
         assert r.search(DOC, TEXT, Q, mode=mode)       # falls back to BM25 only
+
+
+# ---- Pakistan add-ons -----------------------------------------------------
+def test_pakistan_samples_listed_and_hints():
+    from vcqa.ingest import open_store
+    from vcqa.pk_hints import find_hints, scan_contract
+
+    docs = open_store(CFG).list()
+    assert "pakistan/lahore_employment_contract.txt" in docs and DOC in docs
+    emp = open_store(CFG).get("pakistan/lahore_employment_contract.txt")
+    rids = {h["rid"] for h in scan_contract(emp)}
+    assert {"restraint", "penalty", "arbitration", "employment"} <= rids
+    assert not find_hints("The parties agree to cooperate in good faith.")
+
+
+def test_urdu_helpers():
+    from vcqa.lang import is_urdu_script, parse_numbered, sentences_to_urdu
+
+    assert is_urdu_script("کرایہ کتنا ہے؟") and not is_urdu_script("Kya rent barh sakta hai?")
+    assert parse_numbered("1. ایک\n2) دو\nextra", 3) == ["ایک", "دو", None]
+    assert sentences_to_urdu(lambda sys, p: "1. الف\n2. ب", ["a", "b"]) == ["الف", "ب"]
+
+
+def test_timings_recorded():
+    r = make_pipe(FakeGen(GOOD)).answer(DOC, Q)
+    assert {"retrieve", "generate", "verify"} <= set(r["timings"])

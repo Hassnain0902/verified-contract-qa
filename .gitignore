@@ -16,3 +16,4 @@ models/
 
 # Run logs can be large; commit the .md/.png summaries and the labeled audit CSV deliberately
 reports/runs/*.jsonl
+.env

@@ -1,4 +1,7 @@
 """End-to-end: retrieve -> re-rank -> generate -> verify -> answer / regenerate / abstain."""
+import time
+from contextlib import contextmanager
+
 from .generate import SYSTEM_PROMPT, build_prompt, build_retry_prompt, is_not_found, parse_answer
 
 ABSTAIN_MESSAGE = "I can't find support for this in the contract."
@@ -65,6 +68,12 @@ class Pipeline:
             return [c for c, _ in self.reranker.rerank(question, cands, top_n)]
         return [c for c, _ in cands[:top_n]]
 
+    @contextmanager
+    def _timed(self, timings, name):
+        t0 = time.perf_counter()
+        yield
+        timings[name] = timings.get(name, 0.0) + time.perf_counter() - t0
+
     def _verify(self, sentences, passages):
         for s, sup in zip(sentences, self.verifier.verify(sentences, passages)):
             s["support"] = sup
@@ -72,13 +81,16 @@ class Pipeline:
     def answer(self, doc_id, question, use_verifier=True, threshold=None, regenerate=None):
         threshold = self.cfg["verifier"]["threshold"] if threshold is None else threshold
         regenerate = self.cfg["pipeline"]["regenerate"] if regenerate is None else regenerate
-        passages = self.retrieve(doc_id, question)
-        result = {"doc_id": doc_id, "question": question, "threshold": threshold, "attempts": [],
+        t = {}
+        with self._timed(t, "retrieve"):
+            passages = self.retrieve(doc_id, question)
+        result = {"doc_id": doc_id, "question": question, "threshold": threshold, "attempts": [], "timings": t,
                   "passages": [{"pid": i + 1, "chunk_id": c.chunk_id, "start": c.start, "end": c.end,
                                 "text": c.text} for i, c in enumerate(passages)],
                   "regenerated": False, "reason": None}
 
-        raw = self.generator(SYSTEM_PROMPT, build_prompt(question, passages))
+        with self._timed(t, "generate"):
+            raw = self.generator(SYSTEM_PROMPT, build_prompt(question, passages))
         sents = parse_answer(raw, len(passages))
         for s in sents:
             s["support"] = None
@@ -88,16 +100,19 @@ class Pipeline:
         if not use_verifier or self.verifier is None:
             return self._finish(result, "unverified", sents, None)
 
-        self._verify(sents, passages)
+        with self._timed(t, "verify"):
+            self._verify(sents, passages)
         flagged = [s["clean"] for s in sents if s["support"] < threshold]
         if flagged and regenerate:
             result["regenerated"] = True
-            raw2 = self.generator(SYSTEM_PROMPT, build_retry_prompt(question, passages, raw, flagged))
+            with self._timed(t, "regenerate"):
+                raw2 = self.generator(SYSTEM_PROMPT, build_retry_prompt(question, passages, raw, flagged))
             sents2 = parse_answer(raw2, len(passages))
             result["attempts"].append({"raw": raw2, "sentences": sents2})
             if is_not_found(raw2) or not sents2:
                 return self._finish(result, "abstained", _mark(sents, threshold), "gave_up_after_retry")
-            self._verify(sents2, passages)
+            with self._timed(t, "verify"):
+                self._verify(sents2, passages)
             sents = sents2
         if all_supported(sents, threshold):
             return self._finish(result, "answered", _mark(sents, threshold), None)

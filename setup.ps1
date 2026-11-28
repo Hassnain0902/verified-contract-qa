@@ -33,7 +33,7 @@ python -m pytest -q;                                                      Check 
 
 Write-Host ""
 Write-Host "Setup complete. Next:" -ForegroundColor Green
-Write-Host "  1. Install Ollama from https://ollama.com, then:  ollama pull qwen2.5:3b"
-Write-Host "  2. python app\app.py --set rerank.enabled=false      (demo on the sample contract)"
+Write-Host "  1. Install Ollama from https://ollama.com, then:  ollama pull qwen2.5:1.5b   (or use the free cloud model: copy .env.example to .env and add a Groq key)"
+Write-Host "  2. python app\app.py                                  (demo on the sample contracts)"
 Write-Host "  3. python data\download_legalbenchrag.py             (real CUAD contracts)"
 Write-Host "Each new PowerShell window: run  .\.venv\Scripts\Activate.ps1  first."

@@ -1,0 +1,37 @@
+SOFTWARE DEVELOPMENT SERVICES AGREEMENT
+
+(Fictional sample written for testing this project. Both companies are made up. Not a real agreement and not a legal template.)
+
+This Software Development Services Agreement (the "Agreement") is entered into at Islamabad on 10th March 2025 between Margalla Digital (SMC-Private) Limited, having its office at Blue Area, Islamabad (the "Client"), and CodeKhana Technologies (Private) Limited, having its office at National Science and Technology Park, H-12, Islamabad (the "Developer").
+
+1. SCOPE. The Developer shall design, develop and deliver a mobile application for online pharmacy orders (the "App") according to the specifications in Schedule 1. Any change to the specifications must be agreed in a written change request signed by both parties.
+
+2. TIMELINE. The Developer shall deliver the App in three milestones: (a) design approval by 30th April 2025; (b) beta release by 30th June 2025; and (c) final release by 31st August 2025.
+
+3. FEES. The Client shall pay a total fee of Rs. 4,500,000/- (Rupees Forty-Five Lakh only), plus applicable sales tax on services, in three equal instalments on acceptance of each milestone. Invoices are payable within thirty (30) days. The Client may deduct withholding tax from payments as required by the Income Tax Ordinance, 2001, and shall provide the Developer with the tax deduction certificate.
+
+4. DELAY PENALTY. If the Developer fails to deliver the final release by the agreed date for reasons within its control, the Developer shall pay a penalty of Rs. 25,000/- for each week of delay, up to a maximum of ten percent (10%) of the total fee.
+
+5. ACCEPTANCE. The Client shall test each milestone within ten (10) working days of delivery and either accept it in writing or give a written list of defects. If the Client does not respond within that period, the milestone shall be deemed accepted.
+
+6. INTELLECTUAL PROPERTY. On full payment of the fees, all rights in the App's source code, designs and documentation shall pass to the Client. The Developer may keep and reuse its pre-existing tools and libraries, and grants the Client a perpetual licence to use them as part of the App.
+
+7. WARRANTY. The Developer warrants that for ninety (90) days after final acceptance it will fix, free of charge, any defect that causes the App not to work according to the specifications.
+
+8. DATA PROTECTION. The Developer shall keep all customer and patient data received from the Client confidential, shall process it only to perform this Agreement, and shall delete it on completion of the project.
+
+9. NON-SOLICITATION. During this Agreement and for one (1) year after it ends, neither party shall hire any employee of the other party who worked on the App, without the other party's written consent.
+
+10. LIMITATION OF LIABILITY. Neither party shall be liable for any indirect or consequential loss. The Developer's total liability under this Agreement shall not exceed the total fee paid by the Client.
+
+11. TERMINATION. The Client may terminate this Agreement for convenience by giving thirty (30) days' written notice and paying for all work completed up to the termination date. Either party may terminate this Agreement if the other party commits a material breach and does not cure it within fifteen (15) days of written notice.
+
+12. ASSIGNMENT. The Developer shall not assign or subcontract this Agreement or any part of the work without the prior written consent of the Client.
+
+13. ELECTRONIC SIGNATURES. This Agreement and any change request may be signed electronically, and an electronic signature shall have the same effect as a handwritten signature.
+
+14. DISPUTES. The parties shall try to settle any dispute by negotiation for thirty (30) days. If unresolved, the dispute shall be settled by arbitration in Islamabad under the Arbitration Act, 1940, by a sole arbitrator appointed by mutual agreement. The language of the arbitration shall be English.
+
+15. GOVERNING LAW. This Agreement is governed by the laws of the Islamic Republic of Pakistan, and the courts at Islamabad shall have jurisdiction.
+
+For the CLIENT ______________        For the DEVELOPER ______________

@@ -1,4 +1,5 @@
-"""Prompting, answer parsing, and two generator backends (Ollama / Hugging Face)."""
+"""Prompting, answer parsing, and generator backends (Ollama / cloud API / Hugging Face)."""
+import os
 import re
 
 SYSTEM_PROMPT = """You answer questions about a contract using ONLY the numbered passages you are given.
@@ -70,20 +71,43 @@ def parse_answer(text, n_passages):
 
 
 class OllamaGenerator:
-    def __init__(self, model, url="http://localhost:11434", num_ctx=8192, temperature=0.0,
-                 max_new_tokens=300, timeout=600):
-        self.model, self.url, self.timeout = model, url.rstrip("/"), timeout
+    def __init__(self, model, url="http://localhost:11434", num_ctx=4096, temperature=0.0,
+                 max_new_tokens=200, keep_alive="30m", timeout=600):
+        self.model, self.url, self.timeout, self.keep_alive = model, url.rstrip("/"), timeout, keep_alive
         self.options = {"num_ctx": num_ctx, "temperature": temperature, "num_predict": max_new_tokens}
 
     def __call__(self, system, prompt):
         import requests
 
         r = requests.post(f"{self.url}/api/chat", timeout=self.timeout, json={
-            "model": self.model, "stream": False, "options": self.options,
+            "model": self.model, "stream": False, "options": self.options, "keep_alive": self.keep_alive,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
         })
         r.raise_for_status()
         return r.json()["message"]["content"].strip()
+
+
+class CloudGenerator:
+    """Any OpenAI-compatible chat API (default: Groq's free tier). Key comes from an env var / .env file."""
+
+    def __init__(self, base_url, model, api_key_env="GROQ_API_KEY", temperature=0.0, max_new_tokens=200, timeout=60):
+        self.key = os.environ.get(api_key_env)
+        if not self.key:
+            raise RuntimeError(f"No API key: put {api_key_env}=your_key in a .env file in the project folder "
+                               "(free key at https://console.groq.com/keys), then restart the app.")
+        self.url, self.model, self.timeout = base_url.rstrip("/") + "/chat/completions", model, timeout
+        self.temperature, self.max_new_tokens = temperature, max_new_tokens
+
+    def __call__(self, system, prompt):
+        import requests
+
+        r = requests.post(self.url, timeout=self.timeout, headers={"Authorization": f"Bearer {self.key}"}, json={
+            "model": self.model, "temperature": self.temperature, "max_tokens": self.max_new_tokens,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+        })
+        if r.status_code >= 400:
+            raise RuntimeError(f"Cloud API error {r.status_code}: {r.text[:300]}")
+        return r.json()["choices"][0]["message"]["content"].strip()
 
 
 class HFGenerator:
@@ -112,10 +136,15 @@ class HFGenerator:
         return self.tok.decode(out[0, ids.shape[1]:], skip_special_tokens=True).strip()
 
 
-def make_generator(cfg):
+def make_generator(cfg, backend=None):
     g = cfg["generator"]
-    if g["backend"] == "ollama":
-        return OllamaGenerator(g["model"], g["ollama_url"], g["num_ctx"], g["temperature"], g["max_new_tokens"])
-    if g["backend"] == "hf":
+    backend = backend or g["backend"]
+    if backend == "ollama":
+        return OllamaGenerator(g["model"], g["ollama_url"], g["num_ctx"], g["temperature"], g["max_new_tokens"],
+                               g.get("keep_alive", "30m"))
+    if backend == "cloud":
+        c = cfg["cloud"]
+        return CloudGenerator(c["base_url"], c["model"], c["api_key_env"], g["temperature"], g["max_new_tokens"])
+    if backend == "hf":
         return HFGenerator(g["model"], g["temperature"], g["max_new_tokens"])
-    raise ValueError(f"unknown generator backend {g['backend']}")
+    raise ValueError(f"unknown generator backend {backend}")

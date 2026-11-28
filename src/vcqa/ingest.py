@@ -70,12 +70,31 @@ class ContractStore:
         return self._cache[doc_id]
 
 
+class MultiStore:
+    """Several stores shown as one list (demo contracts first, then CUAD)."""
+
+    def __init__(self, stores):
+        self.stores = stores
+        self._owner = {}
+
+    def list(self):
+        out = []
+        for st in self.stores:
+            for d in st.list():
+                self._owner.setdefault(d, st)
+                out.append(d)
+        return out
+
+    def get(self, doc_id):
+        if doc_id not in self._owner:
+            self.list()
+        return self._owner[doc_id].get(doc_id)
+
+
 def open_store(cfg):
-    """The real corpus if it has been downloaded, otherwise the bundled sample."""
+    """Bundled demo contracts (data/sample/corpus) plus the CUAD corpus if downloaded."""
     from .config import resolve
 
     c = cfg["corpus"]
-    store = ContractStore(resolve(c["root"]), c["pattern"])
-    if store.list():
-        return store
-    return ContractStore(resolve(c["sample_root"]), c["sample_pattern"])
+    return MultiStore([ContractStore(resolve(c["sample_root"]), c["sample_pattern"]),
+                       ContractStore(resolve(c["root"]), c["pattern"])])
