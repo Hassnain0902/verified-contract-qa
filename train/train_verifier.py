@@ -70,6 +70,10 @@ def main():
     model = AutoModelForSequenceClassification.from_pretrained(
         args.init, num_labels=2, id2label={0: "unsupported", 1: "supported"},
         label2id={"unsupported": 0, "supported": 1}, ignore_mismatched_sizes=True)
+    # transformers 5 loads weights in the checkpoint's stored dtype (often fp16). DeBERTa-v3 overflows to NaN
+    # in half precision, so force full FP32 for every parameter.
+    model = model.float()
+    print("model dtype:", next(model.parameters()).dtype)
 
     def encode(batch):
         enc = tok(batch["premise"], batch["hypothesis"], truncation="only_first", max_length=args.max_length)
@@ -116,10 +120,24 @@ def main():
     if "eval_strategy" in accepted:
         wanted.pop("evaluation_strategy")
     targs = TrainingArguments(**{k: v for k, v in wanted.items() if k in accepted})
+    from transformers import TrainerCallback
+
+    class StopOnNaN(TrainerCallback):
+        """Fail fast instead of training for an hour on NaN."""
+
+        def on_log(self, args_, state, control, logs=None, **kw):
+            loss = (logs or {}).get("loss")
+            if loss is not None and not math.isfinite(loss):
+                raise RuntimeError(f"Training loss became {loss} at step {state.global_step}. "
+                                   "Try --lr 1e-5; check the model is in float32.")
+
     trainer = WeightedTrainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=dev_ds,
-                              data_collator=DataCollatorWithPadding(tok), compute_metrics=compute_metrics)
+                              data_collator=DataCollatorWithPadding(tok), compute_metrics=compute_metrics,
+                              callbacks=[StopOnNaN()])
     trainer.train()
     metrics = trainer.evaluate()
+    if not math.isfinite(metrics.get("eval_loss", 0.0)):
+        raise RuntimeError("Evaluation loss is NaN - the model is broken, not saving it.")
     trainer.save_model(args.out)
     tok.save_pretrained(args.out)
     Path(args.out, "train_info.json").write_text(json.dumps({"args": vars(args), "dev_metrics": metrics}, indent=1))

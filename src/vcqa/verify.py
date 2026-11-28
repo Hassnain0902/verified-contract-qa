@@ -13,7 +13,7 @@ class Verifier:
         self.torch = torch
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.tok = AutoTokenizer.from_pretrained(model_name)
-        self.model = AutoModelForSequenceClassification.from_pretrained(model_name).to(self.device).eval()
+        self.model = AutoModelForSequenceClassification.from_pretrained(model_name).float().to(self.device).eval()
         self.max_length, self.batch_size = max_length, batch_size
         labels = {str(v).lower(): int(k) for k, v in self.model.config.id2label.items()}
         if "entailment" in labels:
